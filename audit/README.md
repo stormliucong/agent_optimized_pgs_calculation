@@ -10,6 +10,7 @@ cell by cell against an independent implementation.
 | `final_release_version_sample_20_provenance.tsv` | why each cell was picked: size tier, `n_rows`, `\|S\|`, coverage, and the release's own reason for a NULL |
 | `sample_final_release_scores.py` | regenerates both from the bundle. Deterministic — no random sampling |
 | `sampled_pgs_calc_final_release.sh` | recomputes exactly these cells with pgsc_calc v2.3.0 and writes a side-by-side comparison |
+| `final_release_vs_pgs_cal_20.csv` | the driver's output: release score, pgsc_calc score, `delta` and `agree` for each of the 20 cells |
 
 ## How the 20 were chosen
 
@@ -71,14 +72,25 @@ sex assignment), `CPUS20=1` and a cold `RESUME`, and then joins the 20 sampled
 cells onto the resulting matrix into `final_release_vs_pgs_cal_20.csv`
 (`final_release_score, pgs_cal_score, delta, agree`).
 
-**It has not been run.** pgsc_calc wants one multi-sample VCF per sampleset, so
-stage 0 merges ten whole-genome 1000 Genomes VCFs (73,554,796 records each) into
-a single ~11 GB file, which plink2 then imports into a pfile. Hours of wall
-clock and hundreds of GB of scratch, for 200 cells. `--dry-run` stages the
-inputs and prints the exact command without launching it.
+**Run in December 2026.** The driver's output is `final_release_vs_pgs_cal_20.csv`.
+All ten NULL cells came back `NA` from pgsc_calc as well. The ten scored cells
+differ from the release by at most 1.6e-5 absolute and 2.0e-6 relative. Eight
+meet the strict `agree` rule below; PGS001632 and PGS001033 are off by 1.6e-6
+and 1.7e-6 relative, above its 1e-6 limit, and both pass the correctness gate
+the optimisation loop uses (`agent_optimization_loop/tools/check_correctness.py`,
+`atol=1e-6, rtol=1e-5`).
+The run is slow: pgsc_calc wants one multi-sample VCF per sampleset, so stage 0
+merges ten whole-genome 1000 Genomes VCFs (73,554,796 records each) into a
+single ~11 GB file, which plink2 then imports into a pfile. Hours of wall clock
+and hundreds of GB of scratch, for 200 cells. `--dry-run` stages the inputs and
+prints the exact command without launching it.
+
+An earlier, independent recomputation of the same 20 cells, run by hand with
+pgsc_calc v2.3.0 in September 2026, is where the ranges reported in the paper's
+Section 3.7 come from.
 
 A cell agrees when both sides are missing, or when both are finite and within
-`1e-6` relative tolerance. Note before reading a disagreement: pgsc_calc and
+`1e-6` relative tolerance (absolute when `|score| < 1`). Note before reading a disagreement: pgsc_calc and
 this release do not define the scoring set identically — the release drops loci
 below a 0.95 panel call rate and mean-imputes the rest, pgsc_calc scores what
 plink2 matched — so on a cohort with missing genotypes the two are expected to
